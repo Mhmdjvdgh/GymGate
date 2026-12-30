@@ -1,11 +1,12 @@
 <resources>
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:statusBarColor">#101820</item>
-        <item name="android:navigationBarColor">#101820</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="colorPrimary">#00C389</item>
-        <item name="colorPrimaryVariant">#00966A</item>
-        <item name="colorSecondary">#00C389</item>
+        <item name="android:statusBarColor">@color/gymgate_background</item>
+        <item name="android:navigationBarColor">@color/gymgate_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="colorPrimary">@color/gymgate_primary</item>
+        <item name="colorSecondary">@color/gymgate_secondary</item>
+        <item name="android:colorAccent">@color/gymgate_primary</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>
