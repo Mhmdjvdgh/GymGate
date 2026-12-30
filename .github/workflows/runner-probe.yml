@@ -1,0 +1,12 @@
+name: Runner Probe
+on:
+  push:
+    branches: ["runner-probe"]
+jobs:
+  runner-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check runner availability
+        run: |
+          echo "GitHub-hosted runner started"
+          echo "UTC time: $(date -u)"
