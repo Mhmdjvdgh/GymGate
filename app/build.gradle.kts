@@ -1,7 +1,35 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
 }
+
+val faceModelFile = layout.projectDirectory.file("src/main/assets/intel0095_float32.tflite")
+val downloadFaceModel by tasks.registering {
+    outputs.file(faceModelFile)
+    doLast {
+        val target = faceModelFile.asFile
+        if (target.exists() && target.length() > 1_000_000L) return@doLast
+        target.parentFile.mkdirs()
+        val url = java.net.URL("https://github.com/hugocornellier/face_detection_tflite/releases/download/models-v2/intel0095_float32.tflite")
+        val connection = url.openConnection()
+        connection.connectTimeout = 30000
+        connection.readTimeout = 120000
+        val temporary = target.resolveSibling(target.name + ".part")
+        connection.getInputStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+        val bytes = temporary.readBytes()
+        val valid = bytes.size > 1000000 && String(bytes.copyOfRange(4, 8), Charsets.US_ASCII) == "TFL3"
+        if (!valid) {
+            temporary.delete()
+            throw GradleException("Downloaded face model is invalid (TFL3 header check failed).")
+        }
+        if (target.exists()) target.delete()
+        if (!temporary.renameTo(target)) throw GradleException("Could not install face model asset.")
+        logger.lifecycle("GymGate face model ready: ${target.length()} bytes")
+    }
+}
+tasks.named("preBuild").configure { dependsOn(downloadFaceModel) }
+
 android {
     namespace = "ir.gyminfo.gymgate"
     compileSdk = 35
@@ -9,18 +37,21 @@ android {
         applicationId = "ir.gyminfo.gymgate"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
+    androidResources { noCompress += "tflite" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
 }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("com.google.android.material:material:1.12.0")
     val cameraX = "1.4.1"
     implementation("androidx.camera:camera-core:$cameraX")
@@ -28,4 +59,9 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
     implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("org.tensorflow:tensorflow-lite:2.17.0")
+    val roomVersion = "2.6.1"
+    implementation("androidx.room:room-runtime:$roomVersion")
+    implementation("androidx.room:room-ktx:$roomVersion")
+    kapt("androidx.room:room-compiler:$roomVersion")
 }
