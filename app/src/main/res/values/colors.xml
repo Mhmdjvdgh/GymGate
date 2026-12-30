@@ -1,0 +1,12 @@
+<resources>
+    <color name="gymgate_background">#F6F7FB</color>
+    <color name="gymgate_surface">#FFFFFF</color>
+    <color name="gymgate_camera_surface">#17212B</color>
+    <color name="gymgate_primary">#2457C5</color>
+    <color name="gymgate_secondary">#52627A</color>
+    <color name="gymgate_success">#176B45</color>
+    <color name="gymgate_on_background">#171C26</color>
+    <color name="gymgate_on_surface">#202633</color>
+    <color name="gymgate_muted">#687386</color>
+    <color name="gymgate_outline">#E3E7EF</color>
+</resources>
