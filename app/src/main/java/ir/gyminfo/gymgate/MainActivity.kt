@@ -90,7 +90,7 @@ class MainActivity : BaseActivity() {
         }
         config = DeviceSetupStore.get(this)
         setContentView(R.layout.activity_main)
-        SystemBars.setup(this, findViewById<View>(R.id.root), dp(16), dp(12))
+        SystemBars.setup(this, findViewById<View>(R.id.root), dp(14), dp(12))
 
         previewView = findViewById(R.id.cameraPreview)
         faceStatus = findViewById(R.id.faceStatus)
@@ -544,19 +544,19 @@ class MainActivity : BaseActivity() {
     private fun updateServerStatus(online: Boolean?) {
         when {
             !config.isWindowsConnected -> {
-                serverStatus.text = "حالت مستقل • ذخیره محلی امن"
+                serverStatus.text = "مستقل • محلی"
                 serverStatus.setTextColor(getColor(R.color.gymgate_muted))
             }
             online == true -> {
-                serverStatus.text = "پنل ویندوز متصل"
+                serverStatus.text = "متصل به ویندوز"
                 serverStatus.setTextColor(getColor(R.color.gymgate_success))
             }
             online == false -> {
-                serverStatus.text = if (config.paired) "پنل در دسترس نیست • ذخیره محلی" else "در انتظار اتصال • ذخیره محلی"
+                serverStatus.text = if (config.paired) "آفلاین • صف محلی" else "در انتظار اتصال"
                 serverStatus.setTextColor(getColor(R.color.gymgate_muted))
             }
             else -> {
-                serverStatus.text = if (config.paired) "بررسی اتصال..." else "در انتظار اتصال • ذخیره محلی"
+                serverStatus.text = if (config.paired) "بررسی اتصال..." else "در انتظار اتصال"
                 serverStatus.setTextColor(getColor(R.color.gymgate_muted))
             }
         }

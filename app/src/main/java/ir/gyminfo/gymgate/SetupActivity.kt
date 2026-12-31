@@ -59,7 +59,7 @@ class SetupActivity : BaseActivity() {
         step = 2
         val root = page("اتصال به پنل ویندوز", "در برنامه GymGate ویندوز، بخش «افزودن دستگاه» را باز کنید. گوشی و کامپیوتر باید به یک شبکه محلی متصل باشند.", "مرحله ۲ از ۳")
         addPageContent(root, info("کد QR شامل اطلاعات امن اتصال و مجوز ثبت این گوشی است. از اسکن کدهای ناشناس خودداری کنید."))
-        addPageContent(root, primaryButton("اسکن کد QR", "اسکن کد نمایش‌داده‌شده در ویندوز") {
+        addPageContent(root, primaryButton("اسکن کد QR", "کد نمایش‌داده‌شده در ویندوز را اسکن کنید") {
             IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                 .setPrompt("کد اتصال GymGate را اسکن کنید").setBeepEnabled(false)
                 .setOrientationLocked(true).initiateScan()
@@ -296,44 +296,72 @@ class SetupActivity : BaseActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@SetupActivity).apply {
-                text = "GYMINFO  /  GYMGATE"
-                textSize = 12f
-                letterSpacing = .03f
-                setTextColor(getColor(R.color.gymgate_on_background))
+                text = "G"
+                textSize = 15f
+                gravity = Gravity.CENTER
+                setTextColor(getColor(R.color.gymgate_on_primary))
                 typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_black)
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                background = androidx.appcompat.content.res.AppCompatResources.getDrawable(
+                    this@SetupActivity, R.drawable.bg_brand_badge
+                )
+                layoutParams = LinearLayout.LayoutParams(dp(32), dp(32))
             })
-            addView(MaterialButton(this@SetupActivity).apply {
+            addView(TextView(this@SetupActivity).apply {
+                text = "GYMINFO  /  GYMGATE"
+                textSize = 10f
+                letterSpacing = .08f
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                setTextColor(getColor(R.color.gymgate_muted))
+                typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_black)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) }
+            })
+            addView(MaterialButton(this@SetupActivity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = "ظاهر"
                 isAllCaps = false
-                textSize = 12f
-                minHeight = dp(40)
-                cornerRadius = dp(20)
-                setPadding(dp(12), 0, dp(12), 0)
+                textSize = 11f
+                minWidth = 0
+                minHeight = dp(36)
+                insetTop = 0
+                insetBottom = 0
+                cornerRadius = dp(18)
+                setPadding(dp(8), 0, dp(8), 0)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                setTextColor(getColor(R.color.gymgate_on_surface))
+                strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_outline))
+                strokeWidth = dp(1)
+                icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, R.drawable.ic_palette)
+                iconTint = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_accent))
+                iconSize = dp(15)
+                iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                iconPadding = dp(4)
                 setOnClickListener { showThemeSettings() }
             })
         })
         content.addView(TextView(this).apply {
             text = progress
-            textSize = 12f
+            textSize = 11f
             setTextColor(getColor(R.color.gymgate_muted))
-            setPadding(0, dp(24), 0, dp(4))
+            setPadding(0, dp(22), 0, dp(4))
         })
         content.addView(TextView(this).apply {
             text = title
-            textSize = 27f
+            textSize = 25f
             setTextColor(getColor(R.color.gymgate_on_background))
             typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_bold)
-            setPadding(0, dp(4), 0, dp(8))
+            setPadding(0, dp(4), 0, dp(6))
         })
         content.addView(TextView(this).apply {
             text = description
-            textSize = 15f
+            textSize = 14.5f
             setLineSpacing(dp(3).toFloat(), 1f)
             setTextColor(getColor(R.color.gymgate_muted))
-            setPadding(0, 0, 0, dp(18))
+            setPadding(0, 0, 0, dp(16))
         })
-        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        scroll.addView(
+            content,
+            android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL)
+        )
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
@@ -351,15 +379,15 @@ class SetupActivity : BaseActivity() {
 
     private fun optionCard(title: String, subtitle: String, iconName: String, emphasized: Boolean, action: () -> Unit): View {
         val card = MaterialCardView(this).apply {
-            radius = dp(20).toFloat()
-            cardElevation = 0f
-            strokeColor = getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_outline)
+            radius = dp(22).toFloat()
+            cardElevation = dp(1).toFloat()
+            strokeColor = getColor(if (emphasized) R.color.gymgate_accent else R.color.gymgate_outline)
             strokeWidth = dp(if (emphasized) 2 else 1)
-            setCardBackgroundColor(getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_surface))
+            setCardBackgroundColor(getColor(R.color.gymgate_surface))
             isClickable = true
             isFocusable = true
             rippleColor = android.content.res.ColorStateList.valueOf(
-                (getColor(R.color.gymgate_primary) and 0x00FFFFFF) or 0x22000000
+                (getColor(R.color.gymgate_accent) and 0x00FFFFFF) or 0x22000000
             )
             setOnClickListener { action() }
         }
@@ -382,39 +410,41 @@ class SetupActivity : BaseActivity() {
                 else -> R.drawable.ic_check_circle
             }))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(getColor(if (emphasized) R.color.gymgate_primary_container else R.color.gymgate_icon_surface))
+                setColor(getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_surface_secondary))
                 cornerRadius = dp(14).toFloat()
             }
-            setColorFilter(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_primary))
+            setColorFilter(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_accent))
             scaleType = android.widget.ImageView.ScaleType.CENTER
             contentDescription = title
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46))
         }
         val labels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), 0, dp(6), 0)
+            setPadding(dp(14), 0, dp(8), 0)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(TextView(this@SetupActivity).apply {
                 text = title
                 textSize = 16f
-                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_on_surface))
+                setTextColor(getColor(R.color.gymgate_on_surface))
                 typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_bold)
             })
             addView(TextView(this@SetupActivity).apply {
                 text = subtitle
-                textSize = 13f
-                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
-                setPadding(0, dp(4), 0, 0)
+                textSize = 12.5f
+                setLineSpacing(dp(2).toFloat(), 1f)
+                setTextColor(getColor(R.color.gymgate_muted))
+                setPadding(0, dp(3), 0, 0)
             })
+        }
+        val arrow = androidx.appcompat.widget.AppCompatImageView(this).apply {
+            setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, R.drawable.ic_chevron_left))
+            setColorFilter(getColor(if (emphasized) R.color.gymgate_accent else R.color.gymgate_muted))
+            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
         }
         row.addView(icon)
         row.addView(labels)
-        row.addView(TextView(this).apply {
-            text = "‹"
-            textSize = 24f
-            setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
-        })
+        row.addView(arrow)
         card.addView(row)
         card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
         return card
@@ -430,33 +460,66 @@ class SetupActivity : BaseActivity() {
 
     private fun info(message: String) = TextView(this).apply {
         text = message
-        textSize = 13f
+        textSize = 12.5f
+        setLineSpacing(dp(2).toFloat(), 1f)
         setTextColor(getColor(R.color.gymgate_muted))
-        setPadding(dp(4), dp(10), dp(4), dp(16))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(getColor(R.color.gymgate_surface_secondary))
+            cornerRadius = dp(16).toFloat()
+            setStroke(dp(1), getColor(R.color.gymgate_outline))
+        }
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(14)
+        }
     }
 
-    private fun primaryButton(title: String, subtitle: String, action: () -> Unit) = MaterialButton(this).apply {
-        text = "$title\n$subtitle"
-        isAllCaps = false
-        minHeight = dp(62)
-        cornerRadius = dp(18)
-        textSize = 14f
-        setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(8) }
+    private fun primaryButton(title: String, subtitle: String, action: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(6) }
+        addView(MaterialButton(this@SetupActivity).apply {
+            text = title
+            isAllCaps = false
+            minHeight = dp(54)
+            cornerRadius = dp(18)
+            textSize = 14f
+            backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_action))
+            setTextColor(getColor(R.color.gymgate_on_action))
+            icon = androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, R.drawable.ic_qr_code)
+            iconTint = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_on_action))
+            iconSize = dp(19)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = dp(8)
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        })
+        addView(TextView(this@SetupActivity).apply {
+            text = subtitle
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(getColor(R.color.gymgate_muted))
+            setPadding(0, dp(8), 0, 0)
+        })
     }
 
-    private fun secondaryButton(title: String, action: () -> Unit) = MaterialButton(this).apply {
-        text = title
-        isAllCaps = false
-        minHeight = dp(50)
-        cornerRadius = dp(16)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_surface))
-        setTextColor(getColor(R.color.gymgate_on_surface))
-        strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_outline))
-        strokeWidth = dp(1)
-        setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
-    }
+    private fun secondaryButton(title: String, action: () -> Unit) =
+        MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = title
+            isAllCaps = false
+            minHeight = dp(48)
+            cornerRadius = dp(16)
+            textSize = 13f
+            insetTop = 0
+            insetBottom = 0
+            backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+            setTextColor(getColor(R.color.gymgate_on_surface))
+            strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_outline))
+            strokeWidth = dp(1)
+            setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
+        }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 

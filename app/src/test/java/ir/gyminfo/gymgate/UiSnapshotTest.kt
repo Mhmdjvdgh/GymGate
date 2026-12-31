@@ -71,7 +71,7 @@ class UiSnapshotTest {
         root.findViewById<TextView>(R.id.faceStatus).text = "عضو شناسایی شد"
         root.findViewById<TextView>(R.id.memberStatus).text = "خوش آمدی علی رضایی  •  ورود ثبت شد  •  تطبیق ۸۳٪"
         root.findViewById<TextView>(R.id.attendanceSummary).text = "امروز: ۱۲ ورود • ۹ خروج • ۳ نفر داخل  ‹ گزارش"
-        root.findViewById<TextView>(R.id.serverStatus).text = "پنل ویندوز متصل"
+        root.findViewById<TextView>(R.id.serverStatus).text = "متصل به ویندوز"
         root.findViewById<TextView>(R.id.batteryStatus).text = "باتری: ۸۷%  •  در حال شارژ"
         renderView(root, fileName, background = if (isNight(themed)) 0xFF0A0A0C.toInt() else 0xFFF5F5F7.toInt())
     }

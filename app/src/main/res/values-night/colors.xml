@@ -13,7 +13,9 @@
     <color name="gymgate_on_surface">#F5F5F7</color>
     <color name="gymgate_muted">#9D9DA4</color>
     <color name="gymgate_outline">#34343C</color>
-    <color name="gymgate_accent">#6CB8FF</color>
-    <color name="gymgate_on_accent">#0A0A0C</color>
+    <color name="gymgate_accent">#0A84FF</color>
+    <color name="gymgate_action">#0071E3</color>
+    <color name="gymgate_on_action">#FFFFFF</color>
+    <color name="gymgate_on_accent">#FFFFFF</color>
     <color name="gymgate_error">#FCA5A5</color>
 </resources>
