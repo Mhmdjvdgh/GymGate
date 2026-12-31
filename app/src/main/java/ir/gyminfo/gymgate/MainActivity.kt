@@ -38,6 +38,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var batteryStatus: TextView
     private lateinit var enrollButton: MaterialButton
     private lateinit var membersButton: MaterialButton
+    private lateinit var settingsButton: MaterialButton
 
     private val cameraExecutor = Executors.newSingleThreadExecutor()
     private lateinit var detector: FaceDetector
@@ -65,6 +66,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.apply(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -74,6 +76,7 @@ class MainActivity : AppCompatActivity() {
         batteryStatus = findViewById(R.id.batteryStatus)
         enrollButton = findViewById(R.id.enrollButton)
         membersButton = findViewById(R.id.membersButton)
+        settingsButton = findViewById(R.id.settingsButton)
 
         database = GymGateDatabase.getInstance(applicationContext)
         repository = MemberRepository(database.memberDao(), BiometricCrypto())
@@ -87,6 +90,7 @@ class MainActivity : AppCompatActivity() {
 
         enrollButton.setOnClickListener { showEnrollmentDialog() }
         membersButton.setOnClickListener { showMembers() }
+        settingsButton.setOnClickListener { showThemeSettings() }
         updateBatteryStatus()
 
         cameraExecutor.execute {
@@ -119,6 +123,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateBatteryStatus()
+    }
+
+    private fun showThemeSettings() {
+        val labels = arrayOf("همگام با سیستم", "روشن", "تاریک")
+        val values = arrayOf(ThemeManager.SYSTEM, ThemeManager.LIGHT, ThemeManager.DARK)
+        val selected = values.indexOf(ThemeManager.current(this)).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("ظاهر برنامه")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                dialog.dismiss()
+                if (ThemeManager.current(this) != values[which]) {
+                    ThemeManager.save(this, values[which])
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
     }
 
     private fun updateBatteryStatus() {
