@@ -215,7 +215,7 @@ class SetupActivity : AppCompatActivity() {
             setBackgroundColor(getColor(R.color.gymgate_background))
         }
         content.addView(TextView(this).apply {
-            text = "GYMGATE  /  SMART CLUB"
+            text = "GYMINfo  ×  GYMGATE"
             textSize = 12f
             letterSpacing = .12f
             setTextColor(getColor(R.color.gymgate_primary))
@@ -262,8 +262,9 @@ class SetupActivity : AppCompatActivity() {
             radius = dp(20).toFloat()
             cardElevation = 0f
             strokeWidth = dp(1)
-            strokeColor = getColor(R.color.gymgate_outline)
-            setCardBackgroundColor(getColor(R.color.gymgate_surface))
+            strokeColor = getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_outline)
+            strokeWidth = dp(if (emphasized) 2 else 1)
+            setCardBackgroundColor(getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_surface))
             isClickable = true
             isFocusable = true
             rippleColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_primary).let { (it and 0x00FFFFFF) or 0x22000000 })
@@ -275,19 +276,24 @@ class SetupActivity : AppCompatActivity() {
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         val icon = TextView(this).apply {
-            text = when (iconName) {
-                "computer" -> "▣"
-                "smartphone" -> "▯"
-                "devices" -> "▤"
-                "server" -> "⌘"
-                "login" -> "↘"
-                "logout" -> "↗"
-                else -> "✓"
+            setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, when (iconName) {
+                "computer" -> R.drawable.ic_desktop_windows
+                "smartphone" -> R.drawable.ic_smartphone
+                "devices" -> R.drawable.ic_devices
+                "server" -> R.drawable.ic_dns
+                "login" -> R.drawable.ic_login
+                "logout" -> R.drawable.ic_logout
+                "locker" -> R.drawable.ic_lock
+                else -> R.drawable.ic_check_circle
+            }))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(if (emphasized) R.color.gymgate_primary_container else R.color.gymgate_icon_surface))
+                cornerRadius = dp(14).toFloat()
             }
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(getColor(R.color.gymgate_primary))
-            setBackgroundColor(getColor(R.color.gymgate_background))
+            setColorFilter(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_primary))
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            contentDescription = title
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
         }
         val labels = LinearLayout(this).apply {
@@ -296,12 +302,12 @@ class SetupActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(TextView(this@SetupActivity).apply {
                 text = title; textSize = 16f
-                setTextColor(getColor(R.color.gymgate_on_surface))
+                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_on_surface))
                 setTypeface(typeface, Typeface.BOLD)
             })
             addView(TextView(this@SetupActivity).apply {
                 text = subtitle; textSize = 13f
-                setTextColor(getColor(R.color.gymgate_muted))
+                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
                 setPadding(0, dp(4), 0, 0)
             })
         }
@@ -309,7 +315,7 @@ class SetupActivity : AppCompatActivity() {
         row.addView(labels)
         row.addView(TextView(this).apply {
             text = "‹"; textSize = 24f
-            setTextColor(getColor(R.color.gymgate_muted))
+            setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
         })
         card.addView(row)
         card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
@@ -345,7 +351,7 @@ class SetupActivity : AppCompatActivity() {
         isAllCaps = false
         minHeight = dp(50)
         cornerRadius = dp(16)
-        setBackgroundColor(getColor(R.color.gymgate_surface))
+        backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_surface))
         setTextColor(getColor(R.color.gymgate_on_surface))
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
