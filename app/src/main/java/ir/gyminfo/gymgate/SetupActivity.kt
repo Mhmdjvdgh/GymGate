@@ -37,22 +37,22 @@ class SetupActivity : AppCompatActivity() {
             "برای شروع، روش مدیریت GymGate را انتخاب کنید.",
             "مرحله ۱ از ۳"
         )
-        root.addView(optionCard("سیستم ویندوز دارم", "اتصال گوشی‌ها به پنل مرکزی باشگاه", "computer", true) { windowsPath() })
-        root.addView(optionCard("بدون کامپیوتر", "مدیریت ورود و خروج مستقیماً با گوشی", "smartphone", false) { standalonePath() })
-        root.addView(info("هر دو روش با یک اپلیکیشن انجام می‌شوند. نقش هر گوشی در مراحل بعدی مشخص می‌شود."))
+        addPageContent(root, optionCard("سیستم ویندوز دارم", "اتصال گوشی‌ها به پنل مرکزی باشگاه", "computer", true) { windowsPath() })
+        addPageContent(root, optionCard("بدون کامپیوتر", "مدیریت ورود و خروج مستقیماً با گوشی", "smartphone", false) { standalonePath() })
+        addPageContent(root, info("هر دو روش با یک اپلیکیشن انجام می‌شوند. نقش هر گوشی در مراحل بعدی مشخص می‌شود."))
         setContentView(root)
     }
 
     private fun windowsPath() {
         step = 2
         val root = page("اتصال به پنل ویندوز", "در برنامه GymGate ویندوز، بخش «افزودن دستگاه» را باز کنید. گوشی و کامپیوتر باید به یک شبکه محلی متصل باشند.", "مرحله ۲ از ۳")
-        root.addView(info("کد QR شامل اطلاعات امن اتصال و مجوز ثبت این گوشی است. از اسکن کدهای ناشناس خودداری کنید."))
-        root.addView(primaryButton("اسکن کد QR", "اسکن کد نمایش‌داده‌شده در ویندوز") {
+        addPageContent(root, info("کد QR شامل اطلاعات امن اتصال و مجوز ثبت این گوشی است. از اسکن کدهای ناشناس خودداری کنید."))
+        addPageContent(root, primaryButton("اسکن کد QR", "اسکن کد نمایش‌داده‌شده در ویندوز") {
             IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                 .setPrompt("کد اتصال GymGate را اسکن کنید").setBeepEnabled(false)
                 .setOrientationLocked(true).initiateScan()
         })
-        root.addView(secondaryButton("بازگشت") { welcome() })
+        addPageContent(root, secondaryButton("بازگشت") { welcome() })
         setContentView(root)
     }
 
@@ -94,7 +94,7 @@ class SetupActivity : AppCompatActivity() {
         if (lockerSupported) roles.add(DeviceRole.LOCKER)
         val root = page("نقش این گوشی", "اتصال به «${c.gymName}» شناسایی شد. مشخص کنید این گوشی در کدام بخش نصب می‌شود.", "مرحله ۳ از ۳")
         roles.forEach { role ->
-            root.addView(optionCard(
+            addPageContent(root, optionCard(
                 role.title,
                 when (role) {
                     DeviceRole.ENTRY_EXIT -> "تشخیص ورود یا خروج بر اساس وضعیت فعلی عضو"
@@ -108,22 +108,22 @@ class SetupActivity : AppCompatActivity() {
                 saved("گوشی برای «${c.gymName}» با نقش «${role.title}» تنظیم شد.", "توجه: این مرحله اطلاعات اتصال را ذخیره می‌کند؛ اتصال واقعی و تأیید دستگاه به پیاده‌سازی بک‌اند ویندوز نیاز دارد.")
             })
         }
-        if (!lockerSupported) root.addView(info("گزینه رختکن نمایش داده نشده است؛ پروتکل ارتباطی این رختکن هنوز در اپ پشتیبانی نمی‌شود."))
-        root.addView(secondaryButton("بازگشت") { windowsPath() })
+        if (!lockerSupported) addPageContent(root, info("گزینه رختکن نمایش داده نشده است؛ پروتکل ارتباطی این رختکن هنوز در اپ پشتیبانی نمی‌شود."))
+        addPageContent(root, secondaryButton("بازگشت") { windowsPath() })
         setContentView(root)
     }
 
     private fun standalonePath() {
         step = 2
         val root = page("چند گوشی دارید؟", "تعداد گوشی‌هایی را که برای ثبت ورود و خروج این باشگاه در نظر گرفته‌اید مشخص کنید.", "مرحله ۲ از ۳")
-        root.addView(optionCard("یک گوشی", "تمام عملیات ورود و خروج روی همین گوشی انجام می‌شود.", "smartphone", true) {
+        addPageContent(root, optionCard("یک گوشی", "تمام عملیات ورود و خروج روی همین گوشی انجام می‌شود.", "smartphone", true) {
             phoneCount = 1
             isPrimary = true
             standaloneRole()
         })
-        root.addView(optionCard("چند گوشی", "یک گوشی به‌عنوان سرور اصلی و بقیه به‌عنوان دستگاه‌های متصل در نظر گرفته می‌شوند.", "devices", false) { askPhoneCount() })
-        root.addView(info("حالت مستقل فعلاً فقط برای ورود و خروج است. مدیریت رختکن در این حالت ارائه نمی‌شود."))
-        root.addView(secondaryButton("بازگشت") { welcome() })
+        addPageContent(root, optionCard("چند گوشی", "یک گوشی به‌عنوان سرور اصلی و بقیه به‌عنوان دستگاه‌های متصل در نظر گرفته می‌شوند.", "devices", false) { askPhoneCount() })
+        addPageContent(root, info("حالت مستقل فعلاً فقط برای ورود و خروج است. مدیریت رختکن در این حالت ارائه نمی‌شود."))
+        addPageContent(root, secondaryButton("بازگشت") { welcome() })
         setContentView(root)
     }
 
@@ -154,33 +154,33 @@ class SetupActivity : AppCompatActivity() {
 
     private fun chooseDeviceType() {
         val root = page("این گوشی کدام است؟", "برای راه‌اندازی شبکه مستقل، ابتدا گوشی اصلی را انتخاب کنید. گوشی اصلی باید به‌صورت پایدار روشن و در دسترس باشد.", "مرحله ۳ از ۳")
-        root.addView(optionCard("گوشی اصلی (سرور)", "اطلاعات اعضا و وضعیت ورود و خروج روی این گوشی نگهداری می‌شود.", "server", true) {
+        addPageContent(root, optionCard("گوشی اصلی (سرور)", "اطلاعات اعضا و وضعیت ورود و خروج روی این گوشی نگهداری می‌شود.", "server", true) {
             isPrimary = true
             standaloneRole()
         })
-        root.addView(optionCard("گوشی فرعی", "این گوشی باید به سرور اصلی متصل شود و اطلاعات را با آن همگام کند.", "smartphone", false) {
+        addPageContent(root, optionCard("گوشی فرعی", "این گوشی باید به سرور اصلی متصل شود و اطلاعات را با آن همگام کند.", "smartphone", false) {
             MaterialAlertDialogBuilder(this).setTitle("اتصال گوشی فرعی هنوز آماده نیست")
                 .setMessage("در نسخه فعلی، سرور محلی، اتصال گوشی‌های فرعی و همگام‌سازی چندگوشی پیاده‌سازی نشده‌اند. برای تست عملی، ابتدا گوشی اصلی را با حالت تک‌گوشی راه‌اندازی کنید. انتخاب گوشی فرعی در این نسخه تنظیمات قابل استفاده‌ای ایجاد نمی‌کند.")
                 .setPositiveButton("متوجه شدم", null).show()
         })
-        root.addView(info("توجه: در نسخه فعلی فقط گوشی اصلی می‌تواند به‌صورت محلی کار کند. انتخاب چند گوشی، فعلاً برنامه‌ریزی تعداد دستگاه‌هاست و به معنی فعال بودن شبکه چندگوشی نیست."))
-        root.addView(secondaryButton("بازگشت") { standalonePath() })
+        addPageContent(root, info("توجه: در نسخه فعلی فقط گوشی اصلی می‌تواند به‌صورت محلی کار کند. انتخاب چند گوشی، فعلاً برنامه‌ریزی تعداد دستگاه‌هاست و به معنی فعال بودن شبکه چندگوشی نیست."))
+        addPageContent(root, secondaryButton("بازگشت") { standalonePath() })
         setContentView(root)
     }
 
     private fun standaloneRole() {
         val root = page("قابلیت‌های این گوشی", "در حالت مستقل، گوشی اطلاعات تردد را به‌صورت محلی نگهداری می‌کند. نوع عملکرد را انتخاب کنید.", "تنظیم نقش دستگاه")
-        root.addView(optionCard("ورود و خروج", "با هر اسکن معتبر، وضعیت عضو بین داخل و خارج تغییر می‌کند.", "sync", true) {
+        addPageContent(root, optionCard("ورود و خروج", "با هر اسکن معتبر، وضعیت عضو بین داخل و خارج تغییر می‌کند.", "sync", true) {
             saveStandalone(DeviceRole.ENTRY_EXIT)
         })
-        root.addView(optionCard("فقط ورود", "این گوشی فقط رویداد ورود اعضا را ثبت می‌کند.", "login", false) {
+        addPageContent(root, optionCard("فقط ورود", "این گوشی فقط رویداد ورود اعضا را ثبت می‌کند.", "login", false) {
             saveStandalone(DeviceRole.ENTRY_ONLY)
         })
-        root.addView(optionCard("فقط خروج", "این گوشی فقط رویداد خروج اعضا را ثبت می‌کند.", "logout", false) {
+        addPageContent(root, optionCard("فقط خروج", "این گوشی فقط رویداد خروج اعضا را ثبت می‌کند.", "logout", false) {
             saveStandalone(DeviceRole.EXIT_ONLY)
         })
-        root.addView(disabledCard("مدیریت رختکن", "در حالت مستقل پشتیبانی نمی‌شود. برای استفاده از رختکن باید پنل ویندوز و پروتکل سازگار در دسترس باشد."))
-        root.addView(secondaryButton("بازگشت") { if (phoneCount > 1) chooseDeviceType() else standalonePath() })
+        addPageContent(root, disabledCard("مدیریت رختکن", "در حالت مستقل پشتیبانی نمی‌شود. برای استفاده از رختکن باید پنل ویندوز و پروتکل سازگار در دسترس باشد."))
+        addPageContent(root, secondaryButton("بازگشت") { if (phoneCount > 1) chooseDeviceType() else standalonePath() })
         setContentView(root)
     }
 
@@ -248,6 +248,13 @@ class SetupActivity : AppCompatActivity() {
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         return shell
+    }
+
+
+    private fun addPageContent(page: LinearLayout, child: View) {
+        val scroll = page.getChildAt(0) as? ScrollView
+        val content = scroll?.getChildAt(0) as? LinearLayout
+        (content ?: page).addView(child)
     }
 
     private fun optionCard(title: String, subtitle: String, iconName: String, emphasized: Boolean, action: () -> Unit): View {
