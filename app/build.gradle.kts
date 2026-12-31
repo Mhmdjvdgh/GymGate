@@ -25,7 +25,7 @@ val downloadFaceModel by tasks.registering {
         }
         if (target.exists()) target.delete()
         if (!temporary.renameTo(target)) throw GradleException("Could not install face model asset.")
-        logger.lifecycle("GymGate face model ready: ${target.length()} bytes")
+        logger.lifecycle("GymGate face model ready: " + target.length() + " bytes")
     }
 }
 tasks.named("preBuild").configure { dependsOn(downloadFaceModel) }
@@ -37,8 +37,8 @@ android {
         applicationId = "ir.gyminfo.gymgate"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
     androidResources { noCompress += "tflite" }
     compileOptions {
@@ -59,6 +59,8 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
     implementation("com.google.mlkit:face-detection:16.1.7")
+    implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("org.tensorflow:tensorflow-lite:2.17.0")
     val roomVersion = "2.6.1"
     implementation("androidx.room:room-runtime:$roomVersion")
