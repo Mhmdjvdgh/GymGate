@@ -310,11 +310,12 @@ class SetupActivity : BaseActivity() {
                 text = "GYMINFO  /  GYMGATE"
                 textSize = 10f
                 letterSpacing = .08f
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                gravity = Gravity.CENTER_VERTICAL
                 setTextColor(getColor(R.color.gymgate_muted))
                 typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_black)
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) }
             })
+            addView(View(this@SetupActivity), LinearLayout.LayoutParams(0, 1, 1f))
             addView(MaterialButton(this@SetupActivity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = "ظاهر"
                 isAllCaps = false

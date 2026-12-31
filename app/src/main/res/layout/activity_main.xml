@@ -86,6 +86,7 @@
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:background="@drawable/bg_camera_preview"
             android:clipToOutline="true">
             <androidx.camera.view.PreviewView
                 android:id="@+id/cameraPreview"
@@ -167,6 +168,10 @@
                 android:background="@drawable/bg_summary_row"
                 android:clickable="true"
                 android:focusable="true"
+                android:drawableStart="@drawable/ic_list"
+                android:drawableTint="@color/gymgate_accent"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
                 android:fontFamily="@font/vazirmatn"
                 android:paddingStart="12dp"
                 android:paddingEnd="12dp"
