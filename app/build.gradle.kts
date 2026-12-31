@@ -1,3 +1,6 @@
+import java.net.HttpURLConnection
+import java.net.URL
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -11,8 +14,8 @@ val downloadFaceModel by tasks.registering {
         val target = faceModelFile.asFile
         if (target.exists() && target.length() > 1_000_000L) return@doLast
         target.parentFile.mkdirs()
-        val url = java.net.URL("https://github.com/hugocornellier/face_detection_tflite/releases/download/models-v2/intel0095_float32.tflite")
-        val connection = url.openConnection()
+        val url = URL("https://github.com/hugocornellier/face_detection_tflite/releases/download/models-v2/intel0095_float32.tflite")
+        val connection = url.openConnection() as HttpURLConnection
         connection.connectTimeout = 30000
         connection.readTimeout = 120000
         val temporary = target.resolveSibling(target.name + ".part")
