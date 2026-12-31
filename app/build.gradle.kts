@@ -14,14 +14,17 @@ val downloadFaceModel by tasks.registering {
         val target = faceModelFile.asFile
         if (target.exists() && target.length() > 1_000_000L) return@doLast
         target.parentFile.mkdirs()
-        val url = URL("https://github.com/hugocornellier/face_detection_tflite/releases/download/models-v2/intel0095_float32.tflite")
-        val connection = url.openConnection() as HttpURLConnection
-        connection.connectTimeout = 30000
-        connection.readTimeout = 120000
+        val modelUrl = URL("https://github.com/hugocornellier/face_detection_tflite/releases/download/models-v2/intel0095_float32.tflite")
+        val connection = modelUrl.openConnection() as HttpURLConnection
+        connection.setConnectTimeout(30000)
+        connection.setReadTimeout(120000)
         val temporary = target.resolveSibling(target.name + ".part")
-        connection.getInputStream().use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+        connection.getInputStream().use { input ->
+            temporary.outputStream().use { output -> input.copyTo(output) }
+        }
+        connection.disconnect()
         val bytes = temporary.readBytes()
-        val valid = bytes.size > 1000000 && String(bytes.copyOfRange(4, 8), Charsets.US_ASCII) == "TFL3"
+        val valid = bytes.size > 1_000_000 && String(bytes.copyOfRange(4, 8), Charsets.US_ASCII) == "TFL3"
         if (!valid) {
             temporary.delete()
             throw GradleException("Downloaded face model is invalid (TFL3 header check failed).")
@@ -40,8 +43,8 @@ android {
         applicationId = "ir.gyminfo.gymgate"
         minSdk = 23
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     androidResources { noCompress += "tflite" }
     compileOptions {
