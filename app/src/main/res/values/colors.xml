@@ -1,11 +1,12 @@
 <resources>
     <color name="gymgate_background">#F5F5F7</color>
     <color name="gymgate_surface">#FFFFFF</color>
+    <color name="gymgate_surface_secondary">#F0F0F3</color>
     <color name="gymgate_camera_surface">#111114</color>
     <color name="gymgate_primary">#FFCC00</color>
     <color name="gymgate_primary_container">#FFF3C4</color>
     <color name="gymgate_on_primary">#1D1D1F</color>
-    <color name="gymgate_icon_surface">#FFF3C4</color>
+    <color name="gymgate_icon_surface">#F0F0F3</color>
     <color name="gymgate_secondary">#6E6E73</color>
     <color name="gymgate_success">#15803D</color>
     <color name="gymgate_on_background">#1D1D1F</color>
@@ -13,5 +14,8 @@
     <color name="gymgate_muted">#6E6E73</color>
     <color name="gymgate_outline">#DCDCE1</color>
     <color name="gymgate_accent">#0071E3</color>
+    <color name="gymgate_action">#0071E3</color>
+    <color name="gymgate_on_action">#FFFFFF</color>
+    <color name="gymgate_on_accent">#FFFFFF</color>
     <color name="gymgate_error">#B91C1C</color>
 </resources>

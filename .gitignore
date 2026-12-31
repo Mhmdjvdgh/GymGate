@@ -1,0 +1,10 @@
+build/
+.gradle/
+local.properties
+*.jks
+*.keystore
+*.jks.part
+app/src/main/assets/*.tflite.part
+.kotlin/
+app/src/main/assets/intel0095_float32.tflite
+app/src/main/res/font/vazirmatn_*.ttf
