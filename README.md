@@ -1,52 +1,55 @@
 # GymGate
 
-Android-native gym reception kiosk with local face detection, face matching and member enrollment.
+Android gym access-control prototype with a first-run setup wizard, QR pairing configuration, local face enrollment/matching, and GitHub Actions build.
 
-## Implemented in this branch
+## First-run setup
 
-- CameraX front-camera preview.
-- ML Kit face detection; multiple faces are rejected for enrollment/matching.
-- TensorFlow Lite face embeddings using Intel Open Model Zoo `face-reidentification-retail-0095` (128x128 RGB input, 256-dimensional output).
-- Enrollment flow: member enters a name and explicitly consents, then five face samples are averaged into one embedding.
-- Local Room database for member records.
-- AES-GCM encryption of stored face embeddings using an Android Keystore key.
-- Cosine-similarity matching against enrolled members, with an unknown-member fallback.
-- Member list and per-member biometric deletion.
-- Battery level and charging-state display.
-- Material Design 3-based kiosk UI.
+The app asks whether the gym has a Windows management system.
 
-## Build requirements
+### Windows-connected mode
+1. The Windows management app displays a one-time pairing QR from its **Add device** screen.
+2. The Android app scans it.
+3. The operator selects the phone's initial role: entry + exit (default), entry only, or exit only.
+4. Remaining device configuration is intended to be managed from Windows.
 
-The Gradle `preBuild` task downloads the pinned upstream `intel0095_float32.tflite` model from the `models-v2` release and bundles it into the APK. The app does not download the model or send biometric data over the network at runtime. A build machine therefore needs network access to GitHub for the first model download.
+QR payload contract (JSON):
 
-Run:
-
-```bash
-gradle assembleDebug
+```json
+{
+  "version": 1,
+  "serverUrl": "https://gym-server.example",
+  "pairingToken": "one-time-random-token-at-least-24-characters",
+  "gymName": "Example Gym",
+  "expiresAtEpochSeconds": 1893456000,
+  "lockerProtocolId": null
+}
 ```
 
-The APK is created at `app/build/outputs/apk/debug/app-debug.apk`.
+The QR must use HTTPS, contain a 24+ character pairing token, use version 1, and be unexpired. This app currently validates and stores the QR configuration only. Windows API pairing, token redemption, device authentication, and live connectivity checks are not implemented yet. The Windows app must generate this exact payload contract.
 
-## Enrollment and recognition
+The locker role is intentionally unavailable. It must not be enabled until a specific locker protocol adapter is implemented and tested in the Android app.
 
-1. Grant camera permission.
-2. Tap **ثبت عضو جدید**.
-3. Enter the member's name and proceed only after they have given informed consent.
-4. Keep one face in view until five samples have been collected.
-5. The embedding is encrypted and stored locally. The original camera frame is not stored.
-6. A returning face is compared with stored embeddings; low-scoring matches are shown as unknown.
+### Standalone mode
+Standalone mode is for entry/exit only. The operator chooses one phone or a planned multi-phone setup, then selects entry + exit, entry only, or exit only. For multiple phones, the app recommends using the strongest/reliable phone as the primary device. Multi-phone local server hosting, client pairing, and synchronization are not implemented yet; only the primary phone should be used for real attendance until that work is complete. Locker management is not offered in standalone mode.
 
-The initial cosine threshold is 0.58. It is a starting point, not a validated operating threshold. Test false-accept and false-reject rates with consenting participants and adjust it before any operational use.
+## Implemented
+- First-run deployment choice and setup screens.
+- QR scanning and strict validation of the documented Windows pairing payload.
+- Device-role selection and local persistence of setup configuration.
+- Standalone one-phone setup and warning for unsupported multi-phone deployment.
+- CameraX front camera, ML Kit face detection, TensorFlow Lite face embeddings.
+- Five-sample enrollment, local Room database, AES-GCM encryption via Android Keystore.
+- Member list/deletion and battery status.
+- Material-based interface.
 
-## Privacy, security and limitations
+## Build
+Gradle downloads the pinned `intel0095_float32.tflite` model during `preBuild` and validates its TFL3 header. GitHub Actions builds the debug APK.
 
-- Face embeddings are biometric personal data. Obtain explicit informed consent and provide a lawful alternative check-in method.
-- Embeddings are encrypted at rest with Android Keystore AES-GCM. Removing the app or losing its Keystore key can make existing records unrecoverable.
-- The current app stores no raw face photographs and has no server synchronization.
-- **There is no liveness / anti-spoofing detection.** A photo or video may fool the current implementation. Do not connect this MVP directly to a door lock or use it as the sole security control.
-- Face matching accuracy, camera crop alignment and threshold need real-device validation on the Galaxy A54 and Galaxy A7 (2018).
-- The app can display battery state but cannot control the phone's charging circuit. Use Samsung's system Battery Protection for charge limits.
-
-## Third-party model
-
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for model attribution and license details.
+## Limitations and safety
+- QR setup is not yet connected to a Windows backend.
+- Attendance event recording, server-side debounce, multi-device synchronization, standalone LAN server mode, and locker allocation are not implemented.
+- No locker protocol is supported in this build.
+- No liveness/anti-spoofing detection exists. Do not connect this prototype directly to a physical gate or rely on face matching as the only security control.
+- Face threshold and accuracy require real-device validation.
+- The app can display battery state but cannot control the phone charging circuit.
+- Obtain informed consent, provide a non-biometric alternative, restrict access to biometric data, and define retention/deletion policies.
