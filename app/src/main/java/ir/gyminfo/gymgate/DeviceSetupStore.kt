@@ -12,6 +12,7 @@ enum class DeviceRole(val storageValue: String, val title: String) {
 object DeviceSetupStore {
     private fun prefs(context: Context) = context.getSharedPreferences("gymgate_device_setup", Context.MODE_PRIVATE)
     fun isConfigured(context: Context) = prefs(context).getBoolean("configured", false)
+    fun clear(context: Context) { prefs(context).edit().clear().apply() }
 
     fun saveWindows(context: Context, serverUrl: String, token: String, gymName: String, role: DeviceRole, lockerProtocolId: String?) {
         prefs(context).edit().putBoolean("configured", true)
