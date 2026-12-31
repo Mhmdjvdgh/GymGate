@@ -204,6 +204,22 @@ class SetupActivity : AppCompatActivity() {
             }.show()
     }
 
+    private fun showThemeSettings() {
+        val labels = arrayOf("همگام با سیستم", "روشن", "تاریک")
+        val values = arrayOf(ThemeManager.SYSTEM, ThemeManager.LIGHT, ThemeManager.DARK)
+        val selected = values.indexOf(ThemeManager.current(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("ظاهر برنامه")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                dialog.dismiss()
+                if (ThemeManager.current(this) != values[which]) {
+                    ThemeManager.save(this, values[which])
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
+    }
+
     private fun openKiosk() {
         startActivity(Intent(this, MainActivity::class.java))
         finish()
@@ -216,12 +232,26 @@ class SetupActivity : AppCompatActivity() {
             setPadding(dp(22), dp(22), dp(22), dp(28))
             setBackgroundColor(getColor(R.color.gymgate_background))
         }
-        content.addView(TextView(this).apply {
-            text = "GYMINFO  /  GYMGATE"
-            textSize = 12f
-            letterSpacing = .12f
-            setTextColor(getColor(R.color.gymgate_primary))
-            setTypeface(typeface, Typeface.BOLD)
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@SetupActivity).apply {
+                text = "GYMINFO  /  GYMGATE"
+                textSize = 12f
+                letterSpacing = .03f
+                setTextColor(getColor(R.color.gymgate_on_background))
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            addView(MaterialButton(this@SetupActivity).apply {
+                text = "ظاهر"
+                isAllCaps = false
+                textSize = 12f
+                minHeight = dp(40)
+                cornerRadius = dp(20)
+                setPadding(dp(12), 0, dp(12), 0)
+                setOnClickListener { showThemeSettings() }
+            })
         })
         content.addView(TextView(this).apply {
             text = progress
