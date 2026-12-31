@@ -1,0 +1,30 @@
+name: UI Snapshots
+
+on:
+  push:
+    branches: [ "main", "master", "design/material3-kiosk" ]
+  workflow_dispatch:
+
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Capture UI snapshots
+        run: gradle testDebugUnitTest --tests "ir.gyminfo.gymgate.UiSnapshotTest" --stacktrace
+      - name: Upload snapshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-snapshots
+          path: app/build/outputs/ui-snapshots
+          if-no-files-found: warn
