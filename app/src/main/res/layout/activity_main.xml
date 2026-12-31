@@ -92,7 +92,10 @@
                 android:id="@+id/cameraPreview"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="centerCrop" />
+                android:background="@drawable/bg_camera_preview"
+                android:clipToOutline="true"
+                app:implementationMode="compatible"
+                app:scaleType="fillCenter" />
             <TextView
                 android:id="@+id/faceStatus"
                 android:layout_width="match_parent"

@@ -368,6 +368,13 @@ class SetupActivity : BaseActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setBackgroundColor(getColor(R.color.gymgate_background))
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(TextView(this@SetupActivity).apply {
+                text = "GymGate  •  نسخهٔ 0.5.1"
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTextColor(getColor(R.color.gymgate_muted))
+                setPadding(0, dp(8), 0, dp(4))
+            })
         }
         return shell
     }
