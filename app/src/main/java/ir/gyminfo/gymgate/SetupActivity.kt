@@ -26,6 +26,7 @@ class SetupActivity : AppCompatActivity() {
     private var step = 1
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.apply(this)
         super.onCreate(savedInstanceState)
         if (DeviceSetupStore.isConfigured(this)) openKiosk() else welcome()
     }
@@ -211,11 +212,12 @@ class SetupActivity : AppCompatActivity() {
     private fun page(title: String, description: String, progress: String): LinearLayout {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             setPadding(dp(22), dp(22), dp(22), dp(28))
             setBackgroundColor(getColor(R.color.gymgate_background))
         }
         content.addView(TextView(this).apply {
-            text = "GYMINfo  ×  GYMGATE"
+            text = "GYMINFO  /  GYMGATE"
             textSize = 12f
             letterSpacing = .12f
             setTextColor(getColor(R.color.gymgate_primary))
