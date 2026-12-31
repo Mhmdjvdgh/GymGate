@@ -3,6 +3,8 @@ package ir.gyminfo.gymgate
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputType
+import android.widget.EditText
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -95,6 +97,29 @@ class SetupActivity : AppCompatActivity() {
                 phoneCount = if (which == 0) 1 else 2
                 if (phoneCount == 1) standaloneRole() else multiPhone()
             }.setNegativeButton("بازگشت") { _, _ -> welcome() }.show()
+    }
+
+    private fun askPhoneCount() {
+        val countInput = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText("2")
+            hint = "تعداد گوشی‌ها"
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+        }
+        MaterialAlertDialogBuilder(this).setTitle("تعداد گوشی‌ها")
+            .setMessage("تعداد گوشی‌هایی را که قرار است در این باشگاه استفاده شوند وارد کنید.")
+            .setView(countInput)
+            .setPositiveButton("ادامه") { _, _ ->
+                val count = countInput.text.toString().toIntOrNull()
+                if (count == null || count < 2 || count > 50) {
+                    MaterialAlertDialogBuilder(this).setMessage("تعداد باید عددی بین ۲ تا ۵۰ باشد.")
+                        .setPositiveButton("تلاش دوباره") { _, _ -> askPhoneCount() }.show()
+                } else {
+                    phoneCount = count
+                    multiPhone()
+                }
+            }
+            .setNegativeButton("بازگشت") { _, _ -> standalonePath() }.show()
     }
 
     private fun multiPhone() {
