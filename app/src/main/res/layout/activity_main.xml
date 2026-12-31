@@ -26,7 +26,7 @@
         app:cardElevation="0dp" app:strokeColor="@color/gymgate_outline" app:strokeWidth="1dp">
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent" android:clipToOutline="true">
             <androidx.camera.view.PreviewView android:id="@+id/cameraPreview"
-                android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fillCenter" />
+                android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" />
             <TextView android:id="@+id/faceStatus" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_margin="12dp"
                 android:background="@drawable/bg_camera_status" android:gravity="center" android:minHeight="48dp"
