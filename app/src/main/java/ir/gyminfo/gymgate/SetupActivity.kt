@@ -275,7 +275,7 @@ class SetupActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
-        val icon = TextView(this).apply {
+        val icon = androidx.appcompat.widget.AppCompatImageView(this).apply {
             setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, when (iconName) {
                 "computer" -> R.drawable.ic_desktop_windows
                 "smartphone" -> R.drawable.ic_smartphone
