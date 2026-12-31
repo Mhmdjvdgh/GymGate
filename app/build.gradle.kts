@@ -71,6 +71,32 @@ tasks.named("preBuild").configure {
     dependsOn(downloadFaceModel, downloadVazirmatnFonts)
 }
 
+val signingKeystorePath = providers.environmentVariable("GYMGATE_KEYSTORE_PATH").orNull
+    ?: (project.findProperty("gymgate.keystore.path") as String?)
+val signingStorePassword = providers.environmentVariable("GYMGATE_KEYSTORE_PASSWORD").orNull
+    ?: (project.findProperty("gymgate.keystore.password") as String?)
+val signingKeyAlias = providers.environmentVariable("GYMGATE_KEY_ALIAS").orNull
+    ?: (project.findProperty("gymgate.key.alias") as String?)
+val signingKeyPassword = providers.environmentVariable("GYMGATE_KEY_PASSWORD").orNull
+    ?: (project.findProperty("gymgate.key.password") as String?)
+val signingKeystoreFile = signingKeystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
+val requireStableSigning = providers.environmentVariable("GYMGATE_REQUIRE_SIGNING").orNull == "1"
+
+if (requireStableSigning || !signingKeystorePath.isNullOrBlank()) {
+    check(signingKeystoreFile != null && signingKeystoreFile.exists()) {
+        "Stable signing keystore not found. Set GYMGATE_KEYSTORE_PATH to an existing keystore file."
+    }
+    check(!signingStorePassword.isNullOrBlank()) {
+        "Stable signing store password is missing. Set GYMGATE_KEYSTORE_PASSWORD."
+    }
+    check(!signingKeyAlias.isNullOrBlank()) {
+        "Stable signing key alias is missing. Set GYMGATE_KEY_ALIAS."
+    }
+    check(!signingKeyPassword.isNullOrBlank()) {
+        "Stable signing key password is missing. Set GYMGATE_KEY_PASSWORD."
+    }
+}
+
 android {
     namespace = "ir.gyminfo.gymgate"
     compileSdk = 35
@@ -78,8 +104,26 @@ android {
         applicationId = "ir.gyminfo.gymgate"
         minSdk = 23
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.4.1"
+    }
+    signingConfigs {
+        if (signingKeystoreFile != null) {
+            create("gymgate") {
+                storeFile = signingKeystoreFile
+                storeType = "PKCS12"
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (signingKeystoreFile != null) {
+                signingConfig = signingConfigs.getByName("gymgate")
+            }
+        }
     }
     androidResources { noCompress += "tflite" }
     compileOptions {
