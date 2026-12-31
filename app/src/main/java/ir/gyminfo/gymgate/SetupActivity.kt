@@ -1,7 +1,6 @@
 package ir.gyminfo.gymgate
 
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.text.InputType
 import android.view.Gravity
@@ -10,15 +9,19 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.integration.android.IntentIntegrator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URI
 
-class SetupActivity : AppCompatActivity() {
+class SetupActivity : BaseActivity() {
     private var pairing: Pairing? = null
     private var phoneCount = 1
     private var isPrimary = true
@@ -31,6 +34,14 @@ class SetupActivity : AppCompatActivity() {
         if (DeviceSetupStore.isConfigured(this)) openKiosk() else welcome()
     }
 
+    private fun show(root: View) {
+        setContentView(root)
+        SystemBars.setup(this, root, baseTop = root.paddingTop, baseBottom = root.paddingBottom)
+        root.alpha = 0f
+        root.translationY = dp(12).toFloat()
+        root.animate().alpha(1f).translationY(0f).setDuration(180L).start()
+    }
+
     private fun welcome() {
         step = 1
         val root = page(
@@ -41,7 +52,7 @@ class SetupActivity : AppCompatActivity() {
         addPageContent(root, optionCard("سیستم ویندوز دارم", "اتصال گوشی‌ها به پنل مرکزی باشگاه", "computer", true) { windowsPath() })
         addPageContent(root, optionCard("بدون کامپیوتر", "مدیریت ورود و خروج مستقیماً با گوشی", "smartphone", false) { standalonePath() })
         addPageContent(root, info("هر دو روش با یک اپلیکیشن انجام می‌شوند. نقش هر گوشی در مراحل بعدی مشخص می‌شود."))
-        setContentView(root)
+        show(root)
     }
 
     private fun windowsPath() {
@@ -54,7 +65,7 @@ class SetupActivity : AppCompatActivity() {
                 .setOrientationLocked(true).initiateScan()
         })
         addPageContent(root, secondaryButton("بازگشت") { welcome() })
-        setContentView(root)
+        show(root)
     }
 
     @Deprecated("ZXing uses the legacy activity result contract.")
@@ -105,13 +116,60 @@ class SetupActivity : AppCompatActivity() {
                 }, "check", role == DeviceRole.ENTRY_EXIT
             ) {
                 selectedRole = role
-                DeviceSetupStore.saveWindows(this, c.url, c.token, c.gymName, role, c.lockerProtocol)
-                saved("گوشی برای «${c.gymName}» با نقش «${role.title}» تنظیم شد.", "توجه: این مرحله اطلاعات اتصال را ذخیره می‌کند؛ اتصال واقعی و تأیید دستگاه به پیاده‌سازی بک‌اند ویندوز نیاز دارد.")
+                connectWindows(c, role)
             })
         }
         if (!lockerSupported) addPageContent(root, info("گزینه رختکن نمایش داده نشده است؛ پروتکل ارتباطی این رختکن هنوز در اپ پشتیبانی نمی‌شود."))
         addPageContent(root, secondaryButton("بازگشت") { windowsPath() })
-        setContentView(root)
+        show(root)
+    }
+
+    private fun connectWindows(c: Pairing, role: DeviceRole) {
+        val progress = MaterialAlertDialogBuilder(this)
+            .setTitle("در حال اتصال به پنل ویندوز")
+            .setMessage("لطفاً چند لحظه صبر کنید...")
+            .setCancelable(false)
+            .show()
+        lifecycleScope.launch {
+            val deviceId = DeviceSetupStore.deviceId(this@SetupActivity)
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    WindowsApiClient.pair(c.url, c.token, deviceId, role, c.lockerProtocol, c.gymName)
+                }
+            }
+            progress.dismiss()
+            if (isFinishing || isDestroyed) return@launch
+            result.onSuccess { paired ->
+                DeviceSetupStore.saveWindows(
+                    this@SetupActivity, c.url, c.token, paired.gymName, role,
+                    c.lockerProtocol, paired.deviceToken, true
+                )
+                saved(
+                    "گوشی برای «${paired.gymName}» با نقش «${role.title}» تنظیم شد.",
+                    "اتصال به پنل ویندوز برقرار شد و دستگاه ثبت شد."
+                )
+            }.onFailure { error ->
+                MaterialAlertDialogBuilder(this@SetupActivity)
+                    .setTitle("اتصال به پنل ویندوز برقرار نشد")
+                    .setMessage(
+                        (error.message ?: "خطای ناشناخته") +
+                            "\n\nمی‌توانید دوباره تلاش کنید یا تنظیمات را بدون اتصال ذخیره کنید تا رویدادها به‌صورت محلی ذخیره و بعداً همگام‌سازی شوند."
+                    )
+                    .setPositiveButton("تلاش دوباره") { _, _ -> connectWindows(c, role) }
+                    .setNeutralButton("ذخیره بدون اتصال") { _, _ ->
+                        DeviceSetupStore.saveWindows(
+                            this@SetupActivity, c.url, c.token, c.gymName, role,
+                            c.lockerProtocol, null, false
+                        )
+                        saved(
+                            "گوشی برای «${c.gymName}» با نقش «${role.title}» تنظیم شد.",
+                            "در حال حاضر اتصال به پنل ویندوز برقرار نشد؛ رویدادها محلی ذخیره می‌شوند و هنگام برقراری اتصال همگام‌سازی انجام می‌شود."
+                        )
+                    }
+                    .setNegativeButton("انصراف", null)
+                    .show()
+            }
+        }
     }
 
     private fun standalonePath() {
@@ -125,7 +183,7 @@ class SetupActivity : AppCompatActivity() {
         addPageContent(root, optionCard("چند گوشی", "یک گوشی به‌عنوان سرور اصلی و بقیه به‌عنوان دستگاه‌های متصل در نظر گرفته می‌شوند.", "devices", false) { askPhoneCount() })
         addPageContent(root, info("حالت مستقل فعلاً فقط برای ورود و خروج است. مدیریت رختکن در این حالت ارائه نمی‌شود."))
         addPageContent(root, secondaryButton("بازگشت") { welcome() })
-        setContentView(root)
+        show(root)
     }
 
     private fun askPhoneCount() {
@@ -166,7 +224,7 @@ class SetupActivity : AppCompatActivity() {
         })
         addPageContent(root, info("توجه: در نسخه فعلی فقط گوشی اصلی می‌تواند به‌صورت محلی کار کند. انتخاب چند گوشی، فعلاً برنامه‌ریزی تعداد دستگاه‌هاست و به معنی فعال بودن شبکه چندگوشی نیست."))
         addPageContent(root, secondaryButton("بازگشت") { standalonePath() })
-        setContentView(root)
+        show(root)
     }
 
     private fun standaloneRole() {
@@ -182,7 +240,7 @@ class SetupActivity : AppCompatActivity() {
         })
         addPageContent(root, disabledCard("مدیریت رختکن", "در حالت مستقل پشتیبانی نمی‌شود. برای استفاده از رختکن باید پنل ویندوز و پروتکل سازگار در دسترس باشد."))
         addPageContent(root, secondaryButton("بازگشت") { if (phoneCount > 1) chooseDeviceType() else standalonePath() })
-        setContentView(root)
+        show(root)
     }
 
     private fun saveStandalone(role: DeviceRole) {
@@ -190,7 +248,7 @@ class SetupActivity : AppCompatActivity() {
         val note = if (phoneCount > 1)
             "تعداد برنامه‌ریزی‌شده: $phoneCount گوشی. فعلاً فقط همین گوشی اصلی قابلیت ثبت محلی دارد؛ اتصال گوشی‌های دیگر هنوز پیاده‌سازی نشده است."
         else "حالت مستقل تک‌گوشی آماده راه‌اندازی است."
-        saved("نقش «${role.title}» انتخاب شد. $note", "این انتخاب فقط تنظیمات اولیه را ذخیره می‌کند؛ ثبت واقعی رویدادهای ورود و خروج هنوز در این نسخه تکمیل نشده است.")
+        saved("نقش «${role.title}» انتخاب شد. $note", "از این پس ورود و خروج اعضا با تشخیص چهره در همین دستگاه ثبت و نگهداری می‌شود.")
     }
 
     private fun saved(message: String, limitation: String) {
@@ -222,25 +280,27 @@ class SetupActivity : AppCompatActivity() {
 
     private fun openKiosk() {
         startActivity(Intent(this, MainActivity::class.java))
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
         finish()
     }
 
     private fun page(title: String, description: String, progress: String): LinearLayout {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(22), dp(22), dp(22), dp(28))
             setBackgroundColor(getColor(R.color.gymgate_background))
         }
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@SetupActivity).apply {
                 text = "GYMINFO  /  GYMGATE"
                 textSize = 12f
                 letterSpacing = .03f
                 setTextColor(getColor(R.color.gymgate_on_background))
-                setTypeface(typeface, Typeface.BOLD)
+                typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_black)
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
             addView(MaterialButton(this@SetupActivity).apply {
@@ -263,7 +323,7 @@ class SetupActivity : AppCompatActivity() {
             text = title
             textSize = 27f
             setTextColor(getColor(R.color.gymgate_on_background))
-            setTypeface(typeface, Typeface.BOLD)
+            typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_bold)
             setPadding(0, dp(4), 0, dp(8))
         })
         content.addView(TextView(this).apply {
@@ -276,12 +336,12 @@ class SetupActivity : AppCompatActivity() {
         val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setBackgroundColor(getColor(R.color.gymgate_background))
             addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         return shell
     }
-
 
     private fun addPageContent(page: LinearLayout, child: View) {
         val scroll = page.getChildAt(0) as? ScrollView
@@ -293,17 +353,19 @@ class SetupActivity : AppCompatActivity() {
         val card = MaterialCardView(this).apply {
             radius = dp(20).toFloat()
             cardElevation = 0f
-            strokeWidth = dp(1)
             strokeColor = getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_outline)
             strokeWidth = dp(if (emphasized) 2 else 1)
             setCardBackgroundColor(getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_surface))
             isClickable = true
             isFocusable = true
-            rippleColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_primary).let { (it and 0x00FFFFFF) or 0x22000000 })
+            rippleColor = android.content.res.ColorStateList.valueOf(
+                (getColor(R.color.gymgate_primary) and 0x00FFFFFF) or 0x22000000
+            )
             setOnClickListener { action() }
         }
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
         }
@@ -315,6 +377,7 @@ class SetupActivity : AppCompatActivity() {
                 "server" -> R.drawable.ic_dns
                 "login" -> R.drawable.ic_login
                 "logout" -> R.drawable.ic_logout
+                "sync" -> R.drawable.ic_sync
                 "locker" -> R.drawable.ic_lock
                 else -> R.drawable.ic_check_circle
             }))
@@ -326,19 +389,21 @@ class SetupActivity : AppCompatActivity() {
             scaleType = android.widget.ImageView.ScaleType.CENTER
             contentDescription = title
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
         }
         val labels = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(14), 0, dp(6), 0)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(TextView(this@SetupActivity).apply {
-                text = title; textSize = 16f
+                text = title
+                textSize = 16f
                 setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_on_surface))
-                setTypeface(typeface, Typeface.BOLD)
+                typeface = ResourcesCompat.getFont(this@SetupActivity, R.font.vazirmatn_bold)
             })
             addView(TextView(this@SetupActivity).apply {
-                text = subtitle; textSize = 13f
+                text = subtitle
+                textSize = 13f
                 setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
                 setPadding(0, dp(4), 0, 0)
             })
@@ -346,7 +411,8 @@ class SetupActivity : AppCompatActivity() {
         row.addView(icon)
         row.addView(labels)
         row.addView(TextView(this).apply {
-            text = "‹"; textSize = 24f
+            text = "‹"
+            textSize = 24f
             setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
         })
         card.addView(row)
@@ -374,6 +440,7 @@ class SetupActivity : AppCompatActivity() {
         isAllCaps = false
         minHeight = dp(62)
         cornerRadius = dp(18)
+        textSize = 14f
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(8) }
     }
@@ -385,6 +452,8 @@ class SetupActivity : AppCompatActivity() {
         cornerRadius = dp(16)
         backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_surface))
         setTextColor(getColor(R.color.gymgate_on_surface))
+        strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_outline))
+        strokeWidth = dp(1)
         setOnClickListener { action() }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
     }
