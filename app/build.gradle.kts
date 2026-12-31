@@ -34,7 +34,42 @@ val downloadFaceModel by tasks.registering {
         logger.lifecycle("GymGate face model ready: " + target.length() + " bytes")
     }
 }
-tasks.named("preBuild").configure { dependsOn(downloadFaceModel) }
+
+val vazirmatnFonts = listOf(
+    "Vazirmatn-Regular.ttf",
+    "Vazirmatn-Bold.ttf",
+    "Vazirmatn-Black.ttf"
+)
+val downloadVazirmatnFonts by tasks.registering {
+    val fontDir = layout.projectDirectory.dir("src/main/res/font")
+    outputs.files(vazirmatnFonts.map { fontDir.file(it) })
+    doLast {
+        val dir = fontDir.asFile
+        dir.mkdirs()
+        vazirmatnFonts.forEach { fontName ->
+            val target = dir.resolve(fontName)
+            if (target.exists() && target.length() > 10_000L) return@forEach
+            val url = URL("https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/$fontName")
+            val connection = url.openConnection() as HttpURLConnection
+            connection.connectTimeout = 30000
+            connection.readTimeout = 60000
+            val temporary = dir.resolve("$fontName.part")
+            connection.inputStream.use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+            connection.disconnect()
+            if (temporary.length() < 10_000L) {
+                temporary.delete()
+                throw GradleException("Downloaded Vazirmatn font is invalid: $fontName")
+            }
+            if (target.exists()) target.delete()
+            if (!temporary.renameTo(target)) throw GradleException("Could not install font: $fontName")
+        }
+        logger.lifecycle("Vazirmatn font family is ready.")
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadFaceModel, downloadVazirmatnFonts)
+}
 
 android {
     namespace = "ir.gyminfo.gymgate"
