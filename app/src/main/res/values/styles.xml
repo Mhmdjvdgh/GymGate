@@ -1,11 +1,18 @@
 <resources>
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:statusBarColor">#101820</item>
-        <item name="android:navigationBarColor">#101820</item>
-        <item name="android:windowLightStatusBar">false</item>
-        <item name="colorPrimary">#00C389</item>
-        <item name="colorPrimaryVariant">#00966A</item>
-        <item name="colorSecondary">#00C389</item>
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:fontFamily">@font/vazirmatn</item>
+        <item name="fontFamily">@font/vazirmatn</item>
+        <item name="android:statusBarColor">@color/gymgate_background</item>
+        <item name="android:navigationBarColor">@color/gymgate_background</item>
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
+        <item name="colorPrimary">@color/gymgate_primary</item>
+        <item name="colorOnPrimary">@color/gymgate_on_primary</item>
+        <item name="colorSecondary">@color/gymgate_secondary</item>
+        <item name="colorSurface">@color/gymgate_surface</item>
+        <item name="colorOnSurface">@color/gymgate_on_surface</item>
+        <item name="android:colorAccent">@color/gymgate_primary</item>
+        <item name="android:windowLightNavigationBar">?attr/isLightTheme</item>
+        <item name="android:windowBackground">@color/gymgate_background</item>
+        <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
     </style>
 </resources>

@@ -1,23 +1,187 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="#101820" android:padding="16dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="GYMGATE" android:textColor="#FFFFFF" android:textSize="26sp"
-        android:textStyle="bold" android:gravity="center" android:padding="12dp" />
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:background="#202B35">
-        <androidx.camera.view.PreviewView android:id="@+id/cameraPreview"
-            android:layout_width="match_parent" android:layout_height="match_parent" />
-        <TextView android:id="@+id/faceStatus" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_gravity="bottom"
-            android:background="#CC101820" android:text="در حال آماده‌سازی دوربین..."
-            android:textColor="#FFFFFF" android:textSize="18sp" android:gravity="center" android:padding="16dp" />
-    </FrameLayout>
-    <TextView android:id="@+id/memberStatus" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="لطفاً روبه‌روی دوربین قرار بگیرید"
-        android:textColor="#FFFFFF" android:textSize="20sp" android:gravity="center" android:padding="18dp" />
-    <TextView android:id="@+id/batteryStatus" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:text="باتری: --" android:textColor="#B8C7D1"
-        android:textSize="14sp" android:gravity="center" android:padding="8dp" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="locale"
+    android:background="@color/gymgate_background"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="14dp">
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/vazirmatn_black"
+                android:text="GYMINFO  /  GYMGATE"
+                android:textColor="@color/gymgate_on_background"
+                android:textSize="12sp"
+                android:letterSpacing="0.03" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:fontFamily="@font/vazirmatn_bold"
+                android:text="پذیرش هوشمند باشگاه"
+                android:textColor="@color/gymgate_on_background"
+                android:textSize="22sp" />
+        </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/settingsButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="0dp"
+            android:text="تنظیمات"
+            android:textSize="12sp"
+            android:fontFamily="@font/vazirmatn_bold"
+            app:cornerRadius="22dp"
+            app:strokeColor="@color/gymgate_outline"
+            app:icon="@android:drawable/ic_menu_preferences"
+            app:iconGravity="textStart"
+            app:iconPadding="5dp" />
+    </LinearLayout>
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        app:cardBackgroundColor="@color/gymgate_camera_surface"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="2dp"
+        app:strokeColor="@color/gymgate_outline"
+        app:strokeWidth="1dp">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToOutline="true">
+            <androidx.camera.view.PreviewView
+                android:id="@+id/cameraPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop" />
+            <TextView
+                android:id="@+id/faceStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_camera_status"
+                android:gravity="center"
+                android:minHeight="50dp"
+                android:padding="12dp"
+                android:text="در حال آماده‌سازی دوربین..."
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:fontFamily="@font/vazirmatn_bold" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        app:cardBackgroundColor="@color/gymgate_surface"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="1dp"
+        app:strokeColor="@color/gymgate_outline"
+        app:strokeWidth="1dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="وضعیت مراجعه‌کننده"
+                android:textColor="@color/gymgate_muted"
+                android:textSize="12sp"
+                android:fontFamily="@font/vazirmatn_bold" />
+            <TextView
+                android:id="@+id/memberStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="لطفاً روبه‌روی دوربین قرار بگیرید."
+                android:textColor="@color/gymgate_on_surface"
+                android:textSize="15sp"
+                android:fontFamily="@font/vazirmatn_bold" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:layout_marginTop="12dp">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/enrollButton"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_weight="1"
+            android:text="ثبت عضو جدید"
+            android:textSize="13sp"
+            android:fontFamily="@font/vazirmatn_bold"
+            app:cornerRadius="18dp"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconGravity="textStart" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/membersButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="مدیریت اعضا"
+            android:textSize="13sp"
+            android:fontFamily="@font/vazirmatn_bold"
+            app:cornerRadius="18dp"
+            app:strokeColor="@color/gymgate_outline"
+            app:icon="@android:drawable/ic_menu_myplaces"
+            app:iconGravity="textStart" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="ذخیره‌سازی محلی و رمزنگاری‌شده"
+            android:textColor="@color/gymgate_muted"
+            android:textSize="10sp"
+            android:fontFamily="@font/vazirmatn" />
+        <TextView
+            android:id="@+id/batteryStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_battery_badge"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:text="باتری: --"
+            android:textColor="@color/gymgate_on_surface"
+            android:textSize="11sp"
+            android:fontFamily="@font/vazirmatn_bold" />
+    </LinearLayout>
 </LinearLayout>

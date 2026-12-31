@@ -1,0 +1,399 @@
+package ir.gyminfo.gymgate
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.zxing.integration.android.IntentIntegrator
+import org.json.JSONObject
+import java.net.URI
+
+class SetupActivity : AppCompatActivity() {
+    private var pairing: Pairing? = null
+    private var phoneCount = 1
+    private var isPrimary = true
+    private var selectedRole = DeviceRole.ENTRY_EXIT
+    private var step = 1
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        ThemeManager.apply(this)
+        super.onCreate(savedInstanceState)
+        if (DeviceSetupStore.isConfigured(this)) openKiosk() else welcome()
+    }
+
+    private fun welcome() {
+        step = 1
+        val root = page(
+            "راه‌اندازی باشگاه",
+            "برای شروع، روش مدیریت GymGate را انتخاب کنید.",
+            "مرحله ۱ از ۳"
+        )
+        addPageContent(root, optionCard("سیستم ویندوز دارم", "اتصال گوشی‌ها به پنل مرکزی باشگاه", "computer", true) { windowsPath() })
+        addPageContent(root, optionCard("بدون کامپیوتر", "مدیریت ورود و خروج مستقیماً با گوشی", "smartphone", false) { standalonePath() })
+        addPageContent(root, info("هر دو روش با یک اپلیکیشن انجام می‌شوند. نقش هر گوشی در مراحل بعدی مشخص می‌شود."))
+        setContentView(root)
+    }
+
+    private fun windowsPath() {
+        step = 2
+        val root = page("اتصال به پنل ویندوز", "در برنامه GymGate ویندوز، بخش «افزودن دستگاه» را باز کنید. گوشی و کامپیوتر باید به یک شبکه محلی متصل باشند.", "مرحله ۲ از ۳")
+        addPageContent(root, info("کد QR شامل اطلاعات امن اتصال و مجوز ثبت این گوشی است. از اسکن کدهای ناشناس خودداری کنید."))
+        addPageContent(root, primaryButton("اسکن کد QR", "اسکن کد نمایش‌داده‌شده در ویندوز") {
+            IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
+                .setPrompt("کد اتصال GymGate را اسکن کنید").setBeepEnabled(false)
+                .setOrientationLocked(true).initiateScan()
+        })
+        addPageContent(root, secondaryButton("بازگشت") { welcome() })
+        setContentView(root)
+    }
+
+    @Deprecated("ZXing uses the legacy activity result contract.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data) ?: return
+        if (result.contents.isNullOrBlank()) { windowsPath(); return }
+        try {
+            pairing = parseQr(result.contents)
+            windowsRole()
+        } catch (e: Exception) {
+            MaterialAlertDialogBuilder(this).setTitle("اتصال برقرار نشد")
+                .setMessage(e.message ?: "کد QR معتبر نیست. از پنل ویندوز کد جدیدی بگیرید.")
+                .setPositiveButton("اسکن مجدد") { _, _ -> windowsPath() }
+                .setNegativeButton("بازگشت") { _, _ -> welcome() }.show()
+        }
+    }
+
+    private fun parseQr(raw: String): Pairing {
+        val j = JSONObject(raw)
+        require(j.optInt("version") == 1) { "نسخه کد اتصال پشتیبانی نمی‌شود." }
+        val url = j.optString("serverUrl").trim().trimEnd('/')
+        val token = j.optString("pairingToken").trim()
+        val name = j.optString("gymName", "باشگاه شما")
+        val expiry = j.optLong("expiresAtEpochSeconds")
+        val uri = URI(url)
+        require(uri.scheme.equals("https", true) && !uri.host.isNullOrBlank()) { "آدرس سرور باید HTTPS معتبر باشد." }
+        require(token.length >= 24) { "توکن اتصال معتبر نیست." }
+        require(expiry > System.currentTimeMillis() / 1000L) { "کد اتصال منقضی شده است." }
+        val locker = j.optString("lockerProtocolId").takeIf { it.isNotBlank() && it != "null" }
+        return Pairing(url, token, name, locker)
+    }
+
+    private fun windowsRole() {
+        val c = requireNotNull(pairing)
+        val roles = mutableListOf(DeviceRole.ENTRY_EXIT, DeviceRole.ENTRY_ONLY, DeviceRole.EXIT_ONLY)
+        val lockerSupported = c.lockerProtocol in SUPPORTED_LOCKER_PROTOCOLS
+        if (lockerSupported) roles.add(DeviceRole.LOCKER)
+        val root = page("نقش این گوشی", "اتصال به «${c.gymName}» شناسایی شد. مشخص کنید این گوشی در کدام بخش نصب می‌شود.", "مرحله ۳ از ۳")
+        roles.forEach { role ->
+            addPageContent(root, optionCard(
+                role.title,
+                when (role) {
+                    DeviceRole.ENTRY_EXIT -> "تشخیص ورود یا خروج بر اساس وضعیت فعلی عضو"
+                    DeviceRole.ENTRY_ONLY -> "ثبت ورود اعضا؛ خروج از این دستگاه ثبت نمی‌شود"
+                    DeviceRole.EXIT_ONLY -> "ثبت خروج اعضا؛ ورود از این دستگاه ثبت نمی‌شود"
+                    DeviceRole.LOCKER -> "تخصیص کمد از طریق پروتکل پشتیبانی‌شده"
+                }, "check", role == DeviceRole.ENTRY_EXIT
+            ) {
+                selectedRole = role
+                DeviceSetupStore.saveWindows(this, c.url, c.token, c.gymName, role, c.lockerProtocol)
+                saved("گوشی برای «${c.gymName}» با نقش «${role.title}» تنظیم شد.", "توجه: این مرحله اطلاعات اتصال را ذخیره می‌کند؛ اتصال واقعی و تأیید دستگاه به پیاده‌سازی بک‌اند ویندوز نیاز دارد.")
+            })
+        }
+        if (!lockerSupported) addPageContent(root, info("گزینه رختکن نمایش داده نشده است؛ پروتکل ارتباطی این رختکن هنوز در اپ پشتیبانی نمی‌شود."))
+        addPageContent(root, secondaryButton("بازگشت") { windowsPath() })
+        setContentView(root)
+    }
+
+    private fun standalonePath() {
+        step = 2
+        val root = page("چند گوشی دارید؟", "تعداد گوشی‌هایی را که برای ثبت ورود و خروج این باشگاه در نظر گرفته‌اید مشخص کنید.", "مرحله ۲ از ۳")
+        addPageContent(root, optionCard("یک گوشی", "تمام عملیات ورود و خروج روی همین گوشی انجام می‌شود.", "smartphone", true) {
+            phoneCount = 1
+            isPrimary = true
+            standaloneRole()
+        })
+        addPageContent(root, optionCard("چند گوشی", "یک گوشی به‌عنوان سرور اصلی و بقیه به‌عنوان دستگاه‌های متصل در نظر گرفته می‌شوند.", "devices", false) { askPhoneCount() })
+        addPageContent(root, info("حالت مستقل فعلاً فقط برای ورود و خروج است. مدیریت رختکن در این حالت ارائه نمی‌شود."))
+        addPageContent(root, secondaryButton("بازگشت") { welcome() })
+        setContentView(root)
+    }
+
+    private fun askPhoneCount() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText("2")
+            setSelection(text.length)
+            hint = "مثلاً ۳"
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("تعداد کل گوشی‌ها")
+            .setMessage("چند گوشی قرار است در این باشگاه استفاده شود؟ عددی بین ۲ تا ۲۰ وارد کنید.")
+            .setView(input)
+            .setPositiveButton("ادامه") { _, _ ->
+                val count = input.text.toString().toIntOrNull()
+                if (count == null || count !in 2..20) {
+                    MaterialAlertDialogBuilder(this).setTitle("تعداد نامعتبر است")
+                        .setMessage("لطفاً عددی بین ۲ تا ۲۰ وارد کنید.")
+                        .setPositiveButton("تلاش دوباره") { _, _ -> askPhoneCount() }.show()
+                } else {
+                    phoneCount = count
+                    chooseDeviceType()
+                }
+            }
+            .setNegativeButton("انصراف", null).show()
+    }
+
+    private fun chooseDeviceType() {
+        val root = page("این گوشی کدام است؟", "برای راه‌اندازی شبکه مستقل، ابتدا گوشی اصلی را انتخاب کنید. گوشی اصلی باید به‌صورت پایدار روشن و در دسترس باشد.", "مرحله ۳ از ۳")
+        addPageContent(root, optionCard("گوشی اصلی (سرور)", "اطلاعات اعضا و وضعیت ورود و خروج روی این گوشی نگهداری می‌شود.", "server", true) {
+            isPrimary = true
+            standaloneRole()
+        })
+        addPageContent(root, optionCard("گوشی فرعی", "این گوشی باید به سرور اصلی متصل شود و اطلاعات را با آن همگام کند.", "smartphone", false) {
+            MaterialAlertDialogBuilder(this).setTitle("اتصال گوشی فرعی هنوز آماده نیست")
+                .setMessage("در نسخه فعلی، سرور محلی، اتصال گوشی‌های فرعی و همگام‌سازی چندگوشی پیاده‌سازی نشده‌اند. برای تست عملی، ابتدا گوشی اصلی را با حالت تک‌گوشی راه‌اندازی کنید. انتخاب گوشی فرعی در این نسخه تنظیمات قابل استفاده‌ای ایجاد نمی‌کند.")
+                .setPositiveButton("متوجه شدم", null).show()
+        })
+        addPageContent(root, info("توجه: در نسخه فعلی فقط گوشی اصلی می‌تواند به‌صورت محلی کار کند. انتخاب چند گوشی، فعلاً برنامه‌ریزی تعداد دستگاه‌هاست و به معنی فعال بودن شبکه چندگوشی نیست."))
+        addPageContent(root, secondaryButton("بازگشت") { standalonePath() })
+        setContentView(root)
+    }
+
+    private fun standaloneRole() {
+        val root = page("قابلیت‌های این گوشی", "در حالت مستقل، گوشی اطلاعات تردد را به‌صورت محلی نگهداری می‌کند. نوع عملکرد را انتخاب کنید.", "تنظیم نقش دستگاه")
+        addPageContent(root, optionCard("ورود و خروج", "با هر اسکن معتبر، وضعیت عضو بین داخل و خارج تغییر می‌کند.", "sync", true) {
+            saveStandalone(DeviceRole.ENTRY_EXIT)
+        })
+        addPageContent(root, optionCard("فقط ورود", "این گوشی فقط رویداد ورود اعضا را ثبت می‌کند.", "login", false) {
+            saveStandalone(DeviceRole.ENTRY_ONLY)
+        })
+        addPageContent(root, optionCard("فقط خروج", "این گوشی فقط رویداد خروج اعضا را ثبت می‌کند.", "logout", false) {
+            saveStandalone(DeviceRole.EXIT_ONLY)
+        })
+        addPageContent(root, disabledCard("مدیریت رختکن", "در حالت مستقل پشتیبانی نمی‌شود. برای استفاده از رختکن باید پنل ویندوز و پروتکل سازگار در دسترس باشد."))
+        addPageContent(root, secondaryButton("بازگشت") { if (phoneCount > 1) chooseDeviceType() else standalonePath() })
+        setContentView(root)
+    }
+
+    private fun saveStandalone(role: DeviceRole) {
+        DeviceSetupStore.saveStandalone(this, role, phoneCount, isPrimary)
+        val note = if (phoneCount > 1)
+            "تعداد برنامه‌ریزی‌شده: $phoneCount گوشی. فعلاً فقط همین گوشی اصلی قابلیت ثبت محلی دارد؛ اتصال گوشی‌های دیگر هنوز پیاده‌سازی نشده است."
+        else "حالت مستقل تک‌گوشی آماده راه‌اندازی است."
+        saved("نقش «${role.title}» انتخاب شد. $note", "این انتخاب فقط تنظیمات اولیه را ذخیره می‌کند؛ ثبت واقعی رویدادهای ورود و خروج هنوز در این نسخه تکمیل نشده است.")
+    }
+
+    private fun saved(message: String, limitation: String) {
+        MaterialAlertDialogBuilder(this).setTitle("تنظیمات ذخیره شد")
+            .setMessage("$message\n\n$limitation")
+            .setCancelable(false)
+            .setPositiveButton("ورود به محیط اپ") { _, _ -> openKiosk() }
+            .setNegativeButton("بازگشت به شروع") { _, _ ->
+                DeviceSetupStore.clear(this)
+                welcome()
+            }.show()
+    }
+
+    private fun showThemeSettings() {
+        val labels = arrayOf("همگام با سیستم", "روشن", "تاریک")
+        val values = arrayOf(ThemeManager.SYSTEM, ThemeManager.LIGHT, ThemeManager.DARK)
+        val selected = values.indexOf(ThemeManager.current(this)).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(this)
+            .setTitle("ظاهر برنامه")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                dialog.dismiss()
+                if (ThemeManager.current(this) != values[which]) {
+                    ThemeManager.save(this, values[which])
+                }
+            }
+            .setNegativeButton("بستن", null)
+            .show()
+    }
+
+    private fun openKiosk() {
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
+    }
+
+    private fun page(title: String, description: String, progress: String): LinearLayout {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            setPadding(dp(22), dp(22), dp(22), dp(28))
+            setBackgroundColor(getColor(R.color.gymgate_background))
+        }
+        content.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@SetupActivity).apply {
+                text = "GYMINFO  /  GYMGATE"
+                textSize = 12f
+                letterSpacing = .03f
+                setTextColor(getColor(R.color.gymgate_on_background))
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            addView(MaterialButton(this@SetupActivity).apply {
+                text = "ظاهر"
+                isAllCaps = false
+                textSize = 12f
+                minHeight = dp(40)
+                cornerRadius = dp(20)
+                setPadding(dp(12), 0, dp(12), 0)
+                setOnClickListener { showThemeSettings() }
+            })
+        })
+        content.addView(TextView(this).apply {
+            text = progress
+            textSize = 12f
+            setTextColor(getColor(R.color.gymgate_muted))
+            setPadding(0, dp(24), 0, dp(4))
+        })
+        content.addView(TextView(this).apply {
+            text = title
+            textSize = 27f
+            setTextColor(getColor(R.color.gymgate_on_background))
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        content.addView(TextView(this).apply {
+            text = description
+            textSize = 15f
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setTextColor(getColor(R.color.gymgate_muted))
+            setPadding(0, 0, 0, dp(18))
+        })
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.gymgate_background))
+            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        return shell
+    }
+
+
+    private fun addPageContent(page: LinearLayout, child: View) {
+        val scroll = page.getChildAt(0) as? ScrollView
+        val content = scroll?.getChildAt(0) as? LinearLayout
+        (content ?: page).addView(child)
+    }
+
+    private fun optionCard(title: String, subtitle: String, iconName: String, emphasized: Boolean, action: () -> Unit): View {
+        val card = MaterialCardView(this).apply {
+            radius = dp(20).toFloat()
+            cardElevation = 0f
+            strokeWidth = dp(1)
+            strokeColor = getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_outline)
+            strokeWidth = dp(if (emphasized) 2 else 1)
+            setCardBackgroundColor(getColor(if (emphasized) R.color.gymgate_primary else R.color.gymgate_surface))
+            isClickable = true
+            isFocusable = true
+            rippleColor = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_primary).let { (it and 0x00FFFFFF) or 0x22000000 })
+            setOnClickListener { action() }
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        val icon = androidx.appcompat.widget.AppCompatImageView(this).apply {
+            setImageDrawable(androidx.appcompat.content.res.AppCompatResources.getDrawable(this@SetupActivity, when (iconName) {
+                "computer" -> R.drawable.ic_desktop_windows
+                "smartphone" -> R.drawable.ic_smartphone
+                "devices" -> R.drawable.ic_devices
+                "server" -> R.drawable.ic_dns
+                "login" -> R.drawable.ic_login
+                "logout" -> R.drawable.ic_logout
+                "locker" -> R.drawable.ic_lock
+                else -> R.drawable.ic_check_circle
+            }))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(getColor(if (emphasized) R.color.gymgate_primary_container else R.color.gymgate_icon_surface))
+                cornerRadius = dp(14).toFloat()
+            }
+            setColorFilter(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_primary))
+            scaleType = android.widget.ImageView.ScaleType.CENTER
+            contentDescription = title
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+        }
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), 0, dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(TextView(this@SetupActivity).apply {
+                text = title; textSize = 16f
+                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_on_surface))
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            addView(TextView(this@SetupActivity).apply {
+                text = subtitle; textSize = 13f
+                setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
+                setPadding(0, dp(4), 0, 0)
+            })
+        }
+        row.addView(icon)
+        row.addView(labels)
+        row.addView(TextView(this).apply {
+            text = "‹"; textSize = 24f
+            setTextColor(getColor(if (emphasized) R.color.gymgate_on_primary else R.color.gymgate_muted))
+        })
+        card.addView(row)
+        card.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
+        return card
+    }
+
+    private fun disabledCard(title: String, subtitle: String): View {
+        val view = optionCard(title, subtitle, "locker", false) {
+            MaterialAlertDialogBuilder(this).setTitle(title).setMessage(subtitle).setPositiveButton("متوجه شدم", null).show()
+        }
+        view.alpha = .58f
+        return view
+    }
+
+    private fun info(message: String) = TextView(this).apply {
+        text = message
+        textSize = 13f
+        setTextColor(getColor(R.color.gymgate_muted))
+        setPadding(dp(4), dp(10), dp(4), dp(16))
+    }
+
+    private fun primaryButton(title: String, subtitle: String, action: () -> Unit) = MaterialButton(this).apply {
+        text = "$title\n$subtitle"
+        isAllCaps = false
+        minHeight = dp(62)
+        cornerRadius = dp(18)
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(8) }
+    }
+
+    private fun secondaryButton(title: String, action: () -> Unit) = MaterialButton(this).apply {
+        text = title
+        isAllCaps = false
+        minHeight = dp(50)
+        cornerRadius = dp(16)
+        backgroundTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.gymgate_surface))
+        setTextColor(getColor(R.color.gymgate_on_surface))
+        setOnClickListener { action() }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private data class Pairing(val url: String, val token: String, val gymName: String, val lockerProtocol: String?)
+
+    companion object {
+        private val SUPPORTED_LOCKER_PROTOCOLS = emptySet<String>()
+    }
+}
